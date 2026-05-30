@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vox Separator — Studio Separation Engine</title>
+  <meta name="description" content="Professional-grade AI vocal remover and isolation tool with real-time waveform visualizers, key/tempo analysis, and high-fidelity pitch transposition.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- wavesurfer.js (waveform visualizer) -->
+  <script src="https://unpkg.com/wavesurfer.js@7"></script>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<div class="app-shell">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="logo-pill">
+      <span class="logo-icon">◈</span>
+      <span class="logo-text">Vox<strong>Separator</strong></span>
+    </div>
+    <span class="badge">Studio Engine · AI v3.0</span>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1 class="hero-title">
+      Isolate Vocal Tracks.<br>
+      <span class="gradient-text">Studio Grade Post-Processing.</span>
+    </h1>
+    <p class="hero-sub">
+      Trained on high-definition audio datasets. Matches vocalremover.org with <br>
+      real-time Key/BPM detection, de-reverberation, and high-fidelity pitch shifting.
+    </p>
+  </section>
+
+  <!-- Upload Card -->
+  <div class="card upload-card" id="uploadCard">
+    <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Drop audio or video file here">
+      <div class="drop-icon">🎵</div>
+      <div class="drop-title">Upload audio file</div>
+      <div class="drop-sub">Drag and drop any song here or click to browse</div>
+      <div id="fileName" class="file-name"></div>
+      <input type="file" id="audioInput" accept="audio/*" hidden>
+    </div>
+
+    <button id="processBtn" class="process-btn" onclick="processAudio()">
+      <span class="btn-icon">⚡</span> Separate Audio
+    </button>
+  </div>
+
+  <!-- Progress Card (Hidden by default) -->
+  <div class="card progress-card" id="progressCard" style="display:none">
+    <div class="progress-header">
+      <span id="statusText">Ready</span>
+      <span id="progressLabel" class="progress-pct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div id="progressBar" class="progress-fill" style="width:0%"></div>
+    </div>
+    <!-- Log Box -->
+    <div id="logBox" class="log-box"></div>
+  </div>
+
+  <!-- Song Profiler (Key & BPM Display) -->
+  <div id="songProfiler" class="card profiler-card" style="display:none">
+    <h2 class="section-title">🎵 Track Analysis</h2>
+    <div class="profiler-grid">
+      <div class="profile-item">
+        <span class="profile-label">Estimated Key</span>
+        <span id="keyDisplay" class="profile-val val-key">--</span>
+      </div>
+      <div class="profile-item">
+        <span class="profile-label">Estimated Tempo</span>
+        <span id="bpmDisplay" class="profile-val val-bpm">-- BPM</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mixer and Waveforms Workspace -->
+  <div id="resultsSection" class="results-section" style="display:none">
+    
+    <!-- Audio Controls Mixer -->
+    <div class="card mixer-card">
+      <div class="mixer-header">
+        <h2 class="results-title">Workspace Mixer</h2>
+        <div class="master-controls">
+          <button id="masterPlayBtn" class="master-play-btn" onclick="toggleMasterPlayback()">
+            <span id="masterPlayIcon">▶</span>
+          </button>
+          <div class="mixer-time">
+            <span id="currentTime">0:00</span> / <span id="totalTime">0:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Waveform tracks container -->
+      <div class="mixer-tracks">
+        <!-- Music Track -->
+        <div class="waveform-row music-row">
+          <div class="row-header">
+            <div class="track-info">
+              <span class="track-icon">🎼</span>
+              <div class="track-meta">
+                <span class="track-label">Music</span>
+                <span class="track-desc">Instrumental accompaniment</span>
+              </div>
+            </div>
+            <div class="track-actions">
+              <button id="muteBg" class="action-btn" onclick="toggleMute('bg')" title="Mute">M</button>
+              <button id="soloBg" class="action-btn" onclick="toggleSolo('bg')" title="Solo">S</button>
+              <a id="dlBg" class="action-btn dl-btn" download title="Download instrumental track">⬇</a>
+            </div>
+          </div>
+          <!-- Waveform Canvas Slot -->
+          <div id="musicWaveform" class="waveform-canvas"></div>
+          <!-- Fader -->
+          <div class="fader-row">
+            <span class="vol-label">Volume</span>
+            <input type="range" id="musicFader" class="fader" min="0" max="1" step="0.01" value="0.8" oninput="updateVolume('bg', this.value)">
+          </div>
+        </div>
+
+        <!-- Vocal Track -->
+        <div class="waveform-row vocal-row">
+          <div class="row-header">
+            <div class="track-info">
+              <span class="track-icon">🎤</span>
+              <div class="track-meta">
+                <span class="track-label">Vocals</span>
+                <span class="track-desc">De-reverberated voice track</span>
+              </div>
+            </div>
+            <div class="track-actions">
+              <button id="muteVoice" class="action-btn" onclick="toggleMute('voice')" title="Mute">M</button>
+              <button id="soloVoice" class="action-btn" onclick="toggleSolo('voice')" title="Solo">S</button>
+              <a id="dlVoice" class="action-btn dl-btn" download title="Download vocal track">⬇</a>
+            </div>
+          </div>
+          <!-- Waveform Canvas Slot -->
+          <div id="vocalWaveform" class="waveform-canvas"></div>
+          <!-- Fader -->
+          <div class="fader-row">
+            <span class="vol-label">Volume</span>
+            <input type="range" id="vocalFader" class="fader" min="0" max="1" step="0.01" value="1.0" oninput="updateVolume('voice', this.value)">
+          </div>
+        </div>
+      </div>
+
+      <div class="mixer-footer">
+        <button class="dl-all-btn" onclick="downloadAll()">Download Both Tracks</button>
+      </div>
+    </div>
+
+    <!-- Pitch & Tempo Pitch Shifter Card -->
+    <div class="card transposer-card">
+      <h2 class="section-title">🎛️ Pitch &amp; Tempo transposer</h2>
+      <p class="section-desc">Shift the key or adjust the speed of the song dynamically with professional-grade DSP algorithms.</p>
+      
+      <div class="sliders-grid">
+        <div class="slider-control">
+          <div class="slider-header">
+            <span class="slider-label">Pitch Shift</span>
+            <span id="pitchVal" class="slider-value">0 semitones</span>
+          </div>
+          <input type="range" id="pitchSlider" class="range-slider" min="-12" max="12" step="1" value="0" oninput="updatePitchDisplay(this.value)">
+        </div>
+
+        <div class="slider-control">
+          <div class="slider-header">
+            <span class="slider-label">Tempo Stretch</span>
+            <span id="tempoVal" class="slider-value">100% speed</span>
+          </div>
+          <input type="range" id="tempoSlider" class="range-slider" min="50" max="150" step="5" value="100" oninput="updateTempoDisplay(this.value)">
+        </div>
+      </div>
+
+      <div class="transposer-footer">
+        <button id="applyBtn" class="apply-btn" onclick="applyPitchTempo()">
+          Apply Transposition
+        </button>
+        <button class="reset-btn" onclick="resetPitchTempo()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    Engine: <code>Residual U-Net</code> · 44.1kHz High-Fi · WSOLA transposer · HPSS Transient Damping
+  </footer>
+
+</div>
+
+<!-- New Audio Application JS -->
+<script src="app_vocalremover.js"></script>
+</body>
+</html>

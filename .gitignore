@@ -1,0 +1,11 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Results & Uploads (Ignore contents but keep folders)
+vox_separator_offline/results/*
+!vox_separator_offline/results/.gitkeep
+
+vox_separator_offline/test audios/*
+!vox_separator_offline/test audios/.gitkeep
